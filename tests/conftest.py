@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from dotenv import load_dotenv
+load_dotenv()
 
 TEST_URL = os.environ.get("TEST_DATABASE_URL")
 if not TEST_URL:
