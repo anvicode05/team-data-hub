@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ team.name }} · Team Data Hub{% endblock %}
+{% macro pct(v) -%}
+  {%- if v is none %}<span class="muted">–</span>
+  {%- else %}<span class="{{ 'up' if v >= 0 else 'down' }}">{{ '%+.2f' % v }}%</span>{% endif -%}
+{%- endmacro %}
+
+{% block content %}
+<hgroup>
+  <h2>{{ team.name }}</h2>
+  <p>Your role: <span class="badge">{{ my_role }}</span></p>
+</hgroup>
+
+<section>
+  <h3>Stocks</h3>
+  <div class="grid-cards">
+    {% for s in stocks %}
+    <article>
+      <header style="display:flex; justify-content:space-between;">
+        <strong>{{ s.symbol }}</strong>
+        {% if can_manage %}
+        <form method="post" action="/teams/{{ team.id }}/watchlist/{{ s.item_id }}/delete">
+          <button class="secondary outline" title="Remove {{ s.symbol }}">✕</button>
+        </form>
+        {% endif %}
+      </header>
+      {% if s.price is none %}
+        <p class="muted">No data yet. It appears after the next fetch.</p>
+      {% else %}
+        <p style="font-size:1.4rem; margin:0;">${{ '%.2f' % s.price }} {{ pct(s.change_pct) }}</p>
+        <small class="muted">as of {{ s.as_of.strftime('%d %b %H:%M UTC') }}</small>
+        <canvas data-symbol="{{ s.symbol }}"></canvas>
+      {% endif %}
+    </article>
+    {% else %}
+      <p class="muted">No stocks on this watchlist.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h3>Exchange rates</h3>
+  <table>
+    <thead><tr><th>Pair</th><th>Rate</th><th>Change vs previous day</th><th>Date</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for f in fx %}
+      <tr>
+        <td><strong>{{ f.symbol }}</strong></td>
+        <td>{{ '%.4f' % f.rate if f.rate is not none else '–' }}</td>
+        <td>{{ pct(f.change_pct) }}</td>
+        <td class="muted">{{ f.rate_date or '–' }}</td>
+        {% if can_manage %}
+        <td><form method="post" action="/teams/{{ team.id }}/watchlist/{{ f.item_id }}/delete">
+          <button class="secondary outline">✕</button></form></td>
+        {% endif %}
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No currency pairs on this watchlist.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if can_manage %}
+<section>
+  <h4>Add to watchlist</h4>
+  <form class="inline" method="post" action="/teams/{{ team.id }}/watchlist">
+    <select name="kind"><option value="stock">Stock</option><option value="fx">FX pair</option></select>
+    <input name="symbol" placeholder="AAPL or USD/INR" required maxlength="12">
+    <button type="submit">Add</button>
+  </form>
+</section>
+{% endif %}
+
+<section>
+  <h3>Latest news</h3>
+  {% for n in news %}
+    <p style="margin-bottom:.6rem;">
+      <span class="badge">{{ n.symbol }}</span>
+      <a href="{{ n.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ n.title }}</a><br>
+      <small class="muted">{{ n.source_name or 'Unknown source' }}{% if n.published_at %} · {{ n.published_at.strftime('%d %b %H:%M') }}{% endif %}</small>
+    </p>
+  {% else %}
+    <p class="muted">No news yet.</p>
+  {% endfor %}
+</section>
+
+<section>
+  <h3>People</h3>
+  <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for m in members %}
+      <tr>
+        <td>{{ m.full_name or '–' }}</td><td>{{ m.email }}</td><td>{{ m.role }}</td>
+        {% if can_manage %}
+        <td>{% if m.role == 'member' or user.is_admin %}
+          <form method="post" action="/teams/{{ team.id }}/members/{{ m.id }}/delete">
+            <button class="secondary outline">Remove</button></form>
+        {% endif %}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if can_manage %}
+  <form class="inline" method="post" action="/teams/{{ team.id }}/members">
+    <input type="email" name="email" placeholder="colleague@company.com" required>
+    <select name="role">
+      <option value="member">Member</option>
+      {% if user.is_admin %}<option value="manager">Manager</option>{% endif %}
+    </select>
+    <button type="submit">Add person</button>
+  </form>
+  <small class="muted">They can then sign in with Google using that email.</small>
+  {% endif %}
+</section>
+
+<script src="/static/chart.umd.min.js"></script>
+<script>
+  // tojson escapes the data safely for embedding inside <script>
+  const priceHistory = {{ history | tojson }};
+  document.querySelectorAll("canvas[data-symbol]").forEach((canvas) => {
+    const points = priceHistory[canvas.dataset.symbol] || [];
+    if (points.length < 2) { canvas.remove(); return; }
+    new Chart(canvas, {
+      type: "line",
+      data: {
+        labels: points.map(p => new Date(p.t).toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})),
+        datasets: [{ data: points.map(p => p.price), borderWidth: 2, pointRadius: 0, tension: 0.25 }],
+      },
+      options: { plugins: { legend: { display: false } }, scales: { x: { display: false } } },
+    });
+  });
+</script>
+{% endblock %}

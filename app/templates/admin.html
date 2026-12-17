@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Admin · Team Data Hub{% endblock %}
+{% block content %}
+<h2>Admin</h2>
+
+<section>
+  <h3>Data pipeline (last 24 h)</h3>
+  <table>
+    <thead><tr><th>Provider</th><th>Calls</th><th>Fetch failures</th><th>Rejected by processor</th><th>Pending</th><th>Last fetch</th></tr></thead>
+    <tbody>
+    {% for h in health %}
+      <tr>
+        <td>{{ h.provider }}</td><td>{{ h.calls }}</td>
+        <td class="{{ 'down' if h.fetch_failures }}">{{ h.fetch_failures }}</td>
+        <td class="{{ 'down' if h.rejected }}">{{ h.rejected }}</td>
+        <td>{{ h.pending }}</td>
+        <td class="muted">{{ h.last_fetch.strftime('%d %b %H:%M UTC') }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">No fetches in the last 24 hours. Is the scheduled job running?</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if errors %}
+  <details>
+    <summary>Recent errors ({{ errors|length }})</summary>
+    <table>
+      <thead><tr><th>Raw id</th><th>Provider</th><th>Params</th><th>Status</th><th>Error</th></tr></thead>
+      <tbody>
+      {% for e in errors %}
+        <tr><td>{{ e.id }}</td><td>{{ e.provider }}</td><td><code>{{ e.request_params }}</code></td>
+            <td>{{ e.status_code }}</td><td>{{ e.error[:120] }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</section>
+
+<section>
+  <h3>Organisations</h3>
+  <table>
+    <thead><tr><th>Name</th><th>Teams</th><th>People</th><th>Symbols tracked</th></tr></thead>
+    <tbody>
+    {% for o in orgs %}
+      <tr><td>{{ o.name }}</td><td>{{ o.teams }}</td><td>{{ o.people }}</td><td>{{ o.symbols }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form class="inline" method="post" action="/admin/orgs">
+    <input name="name" placeholder="New organisation name" required maxlength="80">
+    <button>Create organisation</button>
+  </form>
+</section>
+
+<section>
+  <h3>Teams</h3>
+  <table>
+    <thead><tr><th>Team</th><th>Organisation</th><th>People</th><th>Symbols</th></tr></thead>
+    <tbody>
+    {% for t in teams %}
+      <tr><td><a href="/teams/{{ t.id }}">{{ t.name }}</a></td><td>{{ t.org_name }}</td><td>{{ t.people }}</td><td>{{ t.symbols }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form class="inline" method="post" action="/admin/teams">
+    <select name="org_id" required>{% for o in orgs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+    <input name="name" placeholder="New team name" required maxlength="80">
+    <button>Create team</button>
+  </form>
+</section>
+
+<section>
+  <h3>Users</h3>
+  <table>
+    <thead><tr><th>Email</th><th>Name</th><th>Organisation</th><th>Teams</th><th>Admin</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr><td>{{ u.email }}</td><td>{{ u.full_name or '–' }}</td><td>{{ u.org_name or '–' }}</td>
+          <td>{{ u.teams or '–' }}</td><td>{{ '✓' if u.is_admin }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h4>Invite a user</h4>
+  <form class="inline" method="post" action="/admin/users">
+    <input type="email" name="email" placeholder="email" required>
+    <input name="full_name" placeholder="Full name (optional)" maxlength="120">
+    <select name="org_id"><option value="">No organisation</option>{% for o in orgs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+    <label><input type="checkbox" name="is_admin" value="true"> Admin</label>
+    <button>Invite</button>
+  </form>
+  <h4>Set a team role</h4>
+  <form class="inline" method="post" action="/admin/memberships">
+    <input type="email" name="email" placeholder="user email" required>
+    <select name="team_id">{% for t in teams %}<option value="{{ t.id }}">{{ t.org_name }} / {{ t.name }}</option>{% endfor %}</select>
+    <select name="role"><option value="member">Member</option><option value="manager">Manager</option></select>
+    <button>Save role</button>
+  </form>
+</section>
+{% endblock %}

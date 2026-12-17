@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Team Data Hub{% endblock %}</title>
+  <link rel="stylesheet" href="/static/pico.min.css">
+  <style>
+    :root { --pico-font-size: 95%; }
+    .up { color: #15803d; } .down { color: #b91c1c; } .muted { color: var(--pico-muted-color); }
+    .flash { padding: .6rem 1rem; border-radius: .4rem; margin-bottom: 1rem; }
+    .flash.ok { background: #dcfce7; color: #14532d; } .flash.error { background: #fee2e2; color: #7f1d1d; }
+    .badge { font-size: .75rem; padding: .1rem .5rem; border-radius: 1rem; background: var(--pico-secondary-background); color: #fff; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .grid-cards article { margin: 0; }
+    td form, td button { margin: 0; } td button { padding: .2rem .6rem; font-size: .8rem; }
+    form.inline { display: flex; gap: .5rem; align-items: end; flex-wrap: wrap; }
+    form.inline > * { margin-bottom: 0; } form.inline input, form.inline select, form.inline button { width: auto; }
+    form.inline input[type=checkbox] { width: 1.25em; }
+    article header form, article header button { margin: 0; } article header button { padding: .15rem .5rem; font-size: .8rem; }
+    canvas { max-height: 120px; }
+  </style>
+</head>
+<body>
+<header class="container">
+  <nav>
+    <ul><li><a href="/"><strong>Team Data Hub</strong></a></li></ul>
+    <ul>
+      {% if user %}
+        {% if user.is_admin %}<li><a href="/admin">Admin</a></li>{% endif %}
+        <li class="muted">{{ user.full_name or user.email }}{% if user.is_admin %} <span class="badge">admin</span>{% endif %}</li>
+        <li><a href="/logout">Sign out</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+</header>
+<main class="container">
+  {% if flash %}<div class="flash {{ flash.kind }}">{{ flash.message }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

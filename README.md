@@ -1,28 +1,52 @@
 # Team Data Hub: Market Watch
 
-Teams track a watchlist of stocks and currency pairs. The hub collects prices (Finnhub), FX rates (Frankfurter) and news (GNews), stores the raw responses, cleans them, and shows each team its own dashboard.
+Teams track a watchlist of stocks and currency pairs. The hub collects prices (Finnhub), FX rates (Frankfurter) and news (GNews), stores the raw responses, cleans them, and shows each team its own dashboard. Access is segmented by organisation → team → user, with Admin / Manager / Member roles.
 
-> Work in progress. Sections on architecture, deployment and the cloud are added as they're built.
+> Work in progress. The sections on cloud deployment and CI/CD are added in Step 4.
 
-## Run locally (so far)
+## Run locally
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env              # set DATABASE_URL
+cp .env.example .env                  # fill in DATABASE_URL, SESSION_SECRET, keys
 createdb datahub && createdb datahub_test
-python scripts/migrate.py --seed  # create tables + demo data
-psql datahub -f db/queries.sql    # try the example queries
-
-TEST_DATABASE_URL=postgresql://localhost/datahub_test pytest
+python scripts/migrate.py --seed      # tables + demo data
+python scripts/run_pipeline.py all    # fetch real data once
+uvicorn app.main:app --reload         # http://localhost:8000
+pytest -v
 ```
+
+## Roles and permissions
+| Action                                   | Admin | Manager (own team)    | Member |
+|------------------------------------------|:-----:|:---------------------:|:------:|
+| View a team dashboard                    | all   | own teams             | own    |
+| Add / remove watchlist symbols           | yes   | yes                   | no     |
+| Add / remove Members of a team           | yes   | yes, own org only     | no     |
+| Make someone a Manager                   | yes   | no                    | no     |
+| Create orgs, teams, users; set admins    | yes   | no                    | no     |
+| See pipeline health and raw-data errors  | yes   | no                    | no     |
+
+Rules live in `app/permissions.py` (pure functions) and are checked in every route in `app/main.py`.
+
+## Sign-in
+- **Google** (OpenID Connect) for real users. Access is invite-only: the Google email must already be in `users`.
+- **Demo accounts** for assessors: `/demo-login`, the seeded `*.example.com` users only, protected by `DEMO_ACCESS_CODE`. It can be switched off with `ENABLE_DEMO_LOGIN=false`.
 
 ## Layout
 ```
-app/            application code (db connection so far)
-db/migrations/  numbered SQL files, applied in order
-db/seed.sql     demo orgs, teams, users, watchlists
-db/queries.sql  example JOIN / aggregate queries
-scripts/        migrate.py
-tests/          pytest
-docs/           decision log
+app/main.py          routes: who are you -> may you -> do it
+app/auth.py          Google sign-in, demo login, sessions
+app/permissions.py   role rules (pure functions)
+app/repo.py          every SQL query the website runs
+app/validation.py    input allow-lists
+app/collectors/      one file per data provider (fetch -> raw)
+app/processors.py    raw -> clean
+app/templates/       HTML (Jinja2, auto-escaped)
+app/static/          Pico CSS + Chart.js, bundled (no CDN)
+db/migrations/       numbered SQL files
+db/seed.sql          demo orgs, teams, users, watchlists
+db/queries.sql       example JOIN / aggregate queries
+scripts/             migrate.py, run_pipeline.py
+tests/               54 tests: schema, collectors, processors, permissions, web
+docs/                decision log
 ```

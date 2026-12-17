@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Your teams</h2>
+{% if not teams %}
+  <p>You're not in any team yet. Ask a manager to add you.</p>
+{% endif %}
+<div class="grid-cards">
+  {% for t in teams %}
+  <article>
+    <header><a href="/teams/{{ t.id }}"><strong>{{ t.name }}</strong></a></header>
+    <p class="muted">{{ t.org_name }}</p>
+    <p>{{ t.symbols }} symbols · {{ t.people }} people</p>
+    <span class="badge">{{ t.role or "admin view" }}</span>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

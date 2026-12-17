@@ -18,6 +18,16 @@
 | D5 | Constraints in the DB (CHECK, UNIQUE, FK) | Validate only in Python | Bad data is rejected even if app code has a bug |
 | D6 | `raw_id` on every clean row | No lineage | Can trace any number on screen back to the API response it came from |
 
+| D7 | Collect and process are separate stages and commands | One script that fetches and parses | Raw data survives a parser bug; each stage is tested and scheduled on its own |
+| D8 | Failures are stored as raw rows (status 0 / 4xx, `process_error`) | Raise and abort the run | One bad symbol can't stop the others; the admin page shows what failed and why |
+| D9 | Server-rendered pages (FastAPI + Jinja2), no separate React/Next.js frontend | SPA + API | One codebase, one deployable, no CORS or token handling; trade-off: less interactive UI |
+| D10 | Invite-only Google sign-in (email must exist in `users`) | Anyone with Google can sign up | Org data isn't exposed to strangers; trade-off: an admin/manager must add people first |
+| D11 | Demo login for assessors, limited to seeded `*.example.com` users, behind an access code | Ask assessors for their Google emails | Assessors can switch roles instantly; trade-off: a shared secret exists, so it's documented as a limitation and can be turned off |
+| D12 | Permissions as pure functions, checked in every route; roles re-read from the DB on every request | Store roles in the session cookie | Easy to test; a role change applies immediately; trade-off: 1 extra query per request |
+| D13 | Managers may add Members (and invite new emails into their own org) but not Managers | Only admins add people | Teams can self-serve onboarding without giving managers power across orgs |
+| D14 | Bundle CSS/JS in `app/static` instead of a CDN | CDN links | No runtime dependency on a third party; the files can't change under us |
+| D15 | Connection pool (psycopg_pool) in the web app | New connection per request | Saves ~50-100 ms per request against a cloud DB |
+
 ## Indexes (and why)
 - `team_memberships (user_id)`: every page load asks "which teams is this user in?"
 - `watchlist_items (kind, symbol)`: processors ask "which teams track MSFT?"

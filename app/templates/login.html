@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<article style="max-width: 420px; margin: 3rem auto;">
+  <h2>Sign in</h2>
+  <p class="muted">Market data for your team: prices, exchange rates and news in one place.</p>
+  {% if google_enabled %}
+    <a href="/login/google" role="button" style="width: 100%;">Sign in with Google</a>
+  {% else %}
+    <p class="muted">Google sign-in is not configured on this server.</p>
+  {% endif %}
+  {% if demo_enabled %}
+    <p style="margin-top: 1rem;"><a href="/demo-login">Assessor demo accounts →</a></p>
+  {% endif %}
+  <small class="muted">Access is by invitation. Ask your team manager to add your email.</small>
+</article>
+{% endblock %}

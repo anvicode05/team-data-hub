@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<article style="max-width: 460px; margin: 3rem auto;">
+  <h2>Demo accounts</h2>
+  <p class="muted">For assessors only. Pick a role, enter the access code from the README / submission email.</p>
+  <form method="post" action="/demo-login">
+    <label>Account
+      <select name="user_id" required>
+        {% for u in users %}
+          <option value="{{ u.id }}">{{ u.full_name }} ({{ u.email }}){% if u.is_admin %} · Admin{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Access code <input type="password" name="access_code" required autocomplete="off"></label>
+    <button type="submit">Sign in</button>
+  </form>
+</article>
+{% endblock %}

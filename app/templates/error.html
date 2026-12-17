@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% set titles = {400: "Bad request", 403: "Access denied", 404: "Not found", 503: "Unavailable"} %}
+{% block content %}
+<article style="max-width: 520px; margin: 3rem auto;">
+  <h2>{{ titles.get(status_code, "Something went wrong") }}</h2>
+  <p>{{ message }}</p>
+  <a href="/">← Back to your teams</a>
+</article>
+{% endblock %}
