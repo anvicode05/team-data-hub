@@ -2,12 +2,26 @@
 
 Teams track a watchlist of stocks and currency pairs. The hub collects prices (Finnhub), FX rates (Frankfurter) and news (GNews), stores the raw responses, cleans them, and shows each team its own dashboard. Access is segmented by organisation → team → user, with Admin / Manager / Member roles.
 
-> Work in progress. The sections on cloud deployment and CI/CD are added in Step 4.
+## Deployment (Google Cloud, Mumbai region)
+```
+GitHub push ─► GitHub Actions: tests ─► gitleaks + pip-audit ─► build image ─► migrate ─► deploy
+                                                                      │
+          Cloud Scheduler ─(hourly / 6-hourly)─► Cloud Run Jobs ──────┤  same Docker image
+          (pipeline-prices, pipeline-news)       (collect + process)  │
+                                                                      ▼
+   users ─► Cloud Run service (website) ──► Cloud SQL PostgreSQL ◄── Secret Manager (keys, DB URL)
+                     │
+                     └─► stdout JSON logs ─► Cloud Logging
+```
+- First-time setup: `./infra/gcp_setup.sh --seed` (needs `gcloud` logged in and billing on). Safe to re-run without `--seed`.
+- After that, every push to `main` deploys automatically if tests and scans pass.
+- GitHub authenticates to Google with Workload Identity Federation: no service-account key is stored anywhere.
+- Tear down after the assessment: `./infra/gcp_teardown.sh`.
 
 ## Run locally
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env                  # fill in DATABASE_URL, SESSION_SECRET, keys
 createdb datahub && createdb datahub_test
 python scripts/migrate.py --seed      # tables + demo data

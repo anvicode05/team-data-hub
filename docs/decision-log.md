@@ -28,6 +28,14 @@
 | D14 | Bundle CSS/JS in `app/static` instead of a CDN | CDN links | No runtime dependency on a third party; the files can't change under us |
 | D15 | Connection pool (psycopg_pool) in the web app | New connection per request | Saves ~50-100 ms per request against a cloud DB |
 
+| D16 | Google Cloud instead of Azure | Azure (first choice) | Azure for Students couldn't verify my university ID; I emailed the team on 18 Dec, had no reply by the deadline, so I used GCP (allowed by the brief) |
+| D17 | Cloud Run (service + jobs) + Cloud SQL, no VMs or Kubernetes | VM, GKE | Nothing to patch, scales to zero when idle, one Docker image for app and jobs; trade-off: cold start of ~1-2 s after idle |
+| D18 | Workload Identity Federation for CI deploys | Service-account JSON key in GitHub secrets | No long-lived key to leak or rotate; trade-off: more setup commands (scripted in `infra/gcp_setup.sh`) |
+| D19 | Secrets in Secret Manager, injected as env vars | Env vars typed in the console | Versioned, access-controlled, never in the repo or image |
+| D20 | Two schedules: prices hourly, news every 6 h | One schedule for everything | GNews free tier is ~100 requests/day; 5 symbols x 24 runs would exceed it |
+| D21 | Migrate job runs before each deploy | Run migrations at app start-up | Several app instances starting at once would race on migrations; a failed migration stops the deploy before new code goes live |
+| D22 | Exact version pins + pip-audit in CI | Loose `==1.*` pins | The scan caught known CVEs in my first pins (starlette, authlib); exact pins make builds repeatable |
+
 ## Indexes (and why)
 - `team_memberships (user_id)`: every page load asks "which teams is this user in?"
 - `watchlist_items (kind, symbol)`: processors ask "which teams track MSFT?"

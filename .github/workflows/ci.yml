@@ -1,0 +1,87 @@
+# Runs on every push and pull request:
+#   test      -> all pytest tests against a real PostgreSQL
+#   security  -> secret scan (gitleaks) + dependency vulnerability scan (pip-audit)
+#   deploy    -> only on main, only if both pass: build image, migrate DB, roll out app and jobs
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: datahub_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/datahub_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -v
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # scan the whole git history, not just the latest commit
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependency vulnerability scan
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+
+  deploy:
+    needs: [test, security]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write             # lets GitHub prove its identity to Google: no stored key
+    env:
+      REGION: ${{ vars.GCP_REGION }}
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/hub/app:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Migrate database (before the new code goes live)
+        run: |
+          gcloud run jobs update migrate --image "$IMAGE" --region "$REGION"
+          gcloud run jobs execute migrate --region "$REGION" --wait
+      - name: Deploy website
+        run: gcloud run deploy team-data-hub --image "$IMAGE" --region "$REGION" --quiet
+      - name: Update pipeline jobs
+        run: |
+          gcloud run jobs update pipeline-prices --image "$IMAGE" --region "$REGION"
+          gcloud run jobs update pipeline-news   --image "$IMAGE" --region "$REGION"
+      - name: Smoke test
+        run: |
+          URL=$(gcloud run services describe team-data-hub --region "$REGION" --format='value(status.url)')
+          curl --fail --silent "$URL/health"

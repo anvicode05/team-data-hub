@@ -1,0 +1,7 @@
+# Files NOT uploaded when building with Cloud Build (same idea as .dockerignore)
+.env
+.env.*
+.venv/
+.git/
+__pycache__/
+.pytest_cache/

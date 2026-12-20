@@ -13,6 +13,7 @@ class JsonFormatter(logging.Formatter):
         entry = {
             "time": self.formatTime(record, "%Y-%m-%dT%H:%M:%S%z"),
             "level": record.levelname,
+            "severity": record.levelname,  # Google Cloud Logging reads this to colour/filter levels
             "logger": record.name,
             "message": record.getMessage(),
         }
