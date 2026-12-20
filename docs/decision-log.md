@@ -43,5 +43,7 @@
 - `clean.news_articles (symbol, published_at DESC)`: "latest news for AAPL"
 - The primary keys on `stock_quotes (symbol, as_of)` and `fx_rates (base, quote, rate_date)` already serve "latest price for X"
 
-## Questions sent to stakeholders
-_(paste the email and their replies here)_
+## Questions and communication with stakeholders
+- **18 Dec:** emailed the hiring team (as the brief asks, by Day 2) that Azure for Students couldn't verify my university ID, and asked whether GCP or AWS would be acceptable. No reply by the deadline, so I proceeded with GCP (allowed by the brief); see D16.
+- I chose not to ask about things the brief leaves to the candidate (users, use case, providers) and documented my assumptions (A1–A4) instead.
+- Questions I'd ask before version 2 are in `docs/ai-log.md`.

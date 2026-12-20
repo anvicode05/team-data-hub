@@ -41,17 +41,19 @@ INSERT INTO watchlist_items (team_id, kind, symbol, added_by) VALUES
     (3, 'stock', 'MSFT',    5);  -- MSFT is tracked by two teams in different orgs
 
 -- A little processed data so the dashboards aren't empty before the first real fetch.
+-- Dated a week back on purpose: real API data (always newer) must win the "latest" query.
+-- (Bug found in the first cloud deploy: seed rows stamped now() hid real weekend prices.)
 INSERT INTO clean.stock_quotes (symbol, as_of, price, change_pct) VALUES
-    ('AAPL', now() - interval '1 hour', 231.40,  0.85),
-    ('AAPL', now(),                      232.10,  0.30),
-    ('MSFT', now() - interval '1 hour', 455.20, -0.40),
-    ('MSFT', now(),                      456.75,  0.34),
-    ('INFY', now(),                       19.85, -1.10),
-    ('NVDA', now() - interval '1 hour', 138.10,  2.10),
-    ('NVDA', now(),                      139.55,  1.05);
+    ('AAPL', now() - interval '8 days', 231.40,  0.85),
+    ('AAPL', now() - interval '7 days',                      232.10,  0.30),
+    ('MSFT', now() - interval '8 days', 455.20, -0.40),
+    ('MSFT', now() - interval '7 days',                      456.75,  0.34),
+    ('INFY', now() - interval '7 days',                       19.85, -1.10),
+    ('NVDA', now() - interval '8 days', 138.10,  2.10),
+    ('NVDA', now() - interval '7 days',                      139.55,  1.05);
 
 INSERT INTO clean.fx_rates (base, quote, rate_date, rate) VALUES
-    ('USD', 'INR', current_date - 1, 84.9100),
-    ('USD', 'INR', current_date,     85.0200),
-    ('EUR', 'INR', current_date - 1, 89.3000),
-    ('EUR', 'INR', current_date,     89.1500);
+    ('USD', 'INR', current_date - 8, 84.9100),
+    ('USD', 'INR', current_date - 7,     85.0200),
+    ('EUR', 'INR', current_date - 8, 89.3000),
+    ('EUR', 'INR', current_date - 7,     89.1500);

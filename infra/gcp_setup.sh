@@ -116,7 +116,11 @@ APP_SECRETS="DATABASE_URL=database-url:latest,SESSION_SECRET=session-secret:late
 if gcloud secrets describe google-client-id >/dev/null 2>&1; then
   APP_SECRETS="$APP_SECRETS,GOOGLE_CLIENT_ID=google-client-id:latest,GOOGLE_CLIENT_SECRET=google-client-secret:latest"
 fi
-JOB_SECRETS="DATABASE_URL=database-url:latest,FINNHUB_API_KEY=finnhub-api-key:latest,GNEWS_API_KEY=gnews-api-key:latest"
+# Only reference secrets that exist, so a missing optional key can't break the deploy
+JOB_SECRETS="DATABASE_URL=database-url:latest"
+for pair in FINNHUB_API_KEY=finnhub-api-key GNEWS_API_KEY=gnews-api-key; do
+  gcloud secrets describe "${pair#*=}" >/dev/null 2>&1 && JOB_SECRETS="$JOB_SECRETS,$pair:latest"
+done
 
 # ---------- 6. build the image in the cloud (no Docker needed locally) ------------------------
 say "Building image with Cloud Build"
