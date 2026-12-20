@@ -64,8 +64,8 @@ Request logs also include `ms` per request.
 
 | Measurement | Result |
 |---|---|
-| First request after idle (cold start) | _fill in_ |
-| Warm `/health` | _fill in_ |
-| Warm team dashboard (`ms` in logs) | _fill in_ |
+| First request after idle (cold start) | 1.10s |
+| Warm `/health` | 0.08-0.12 |
+|| Warm team dashboard (`ms` in logs) | ~32 ms server time (`/teams/1`) |
 
 **One idea to improve it:** set `--min-instances=1` to remove cold starts (about +$10/month), and add the dashboard cache above.
